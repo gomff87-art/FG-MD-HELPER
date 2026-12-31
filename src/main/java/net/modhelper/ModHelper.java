@@ -6,14 +6,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.*;
@@ -71,12 +70,11 @@ public class ModHelper implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         load();
-        KeyBinding.Category category = KeyBinding.Category.create(Identifier.of("modhelper", "main"));
-        KeyBinding act = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.modhelper.act", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_P, category));
-        KeyBinding skip = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.modhelper.skip", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_O, category));
+        KeyBinding act = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.modhelper.act", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_P, "category.modhelper"));
+        KeyBinding skip = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.modhelper.skip", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_O, "category.modhelper"));
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) onLine(message.getString(), null); });
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) ->
-            onLine(message.getString(), sender == null ? null : sender.name()));
+            onLine(message.getString(), sender == null ? null : sender.getName()));
         ClientSendMessageEvents.COMMAND.register(cmd -> {
             String[] p = cmd.split(" ");
             if (p.length > 1 && p[0].equalsIgnoreCase("spec")) setTarget(p[1]);
@@ -94,7 +92,7 @@ public class ModHelper implements ClientModInitializer {
                 else target = null;
             }
         });
-        HudElementRegistry.addLast(Identifier.of("modhelper", "hud"), (ctx, tick) -> draw(ctx));
+        HudRenderCallback.EVENT.register((ctx, tick) -> draw(ctx));
     }
 
     private void load() {
@@ -122,7 +120,7 @@ public class ModHelper implements ClientModInitializer {
         if (m.matches()) { nick = m.group("nick"); msg = m.group("msg"); }
         else if (sender != null) { nick = sender; msg = line; }
         else return;
-        if (nick.equalsIgnoreCase(mc.player.getGameProfile().name())) return;
+        if (nick.equalsIgnoreCase(mc.player.getGameProfile().getName())) return;
 
         String s = msg.toLowerCase(Locale.ROOT).replace('ё', 'е');
         if (HELP.matcher(s).find())
